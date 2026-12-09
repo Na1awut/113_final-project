@@ -1,5 +1,11 @@
-def dijkstra(p, l, r, l_w, r_w, start, end):
-    n = len(p)
+def dijkstra(n, edges, start, end):
+    graph = [[] for i in range(n)]
+    for u, v, w in edges:
+        if w < 0:
+            raise ValueError("Dijkstra requires non-negative weights")
+        graph[u].append((v, w))
+        graph[v].append((u, w))
+
     inf = float('inf')
     dist = [inf] * n
     visited = [False] * n
@@ -7,7 +13,6 @@ def dijkstra(p, l, r, l_w, r_w, start, end):
     dist[start] = 0
 
     for _ in range(n):
-        # หา node ที่ยังไม่ได้เลือกและมีระยะสะสมน้อยที่สุด
         u = -1
         best = inf
         for i in range(n):
@@ -19,9 +24,8 @@ def dijkstra(p, l, r, l_w, r_w, start, end):
             break
         visited[u] = True
 
-        # ลองเดินจาก u ไปหาลูกทั้งสองฝั่ง
-        for v, weight in ((l[u], l_w[u]), (r[u], r_w[u])):
-            if v == -1 or visited[v]:
+        for v, weight in graph[u]:
+            if visited[v]:
                 continue
             new_dist = dist[u] + weight
             if new_dist < dist[v]:
@@ -31,11 +35,10 @@ def dijkstra(p, l, r, l_w, r_w, start, end):
     if dist[end] == inf:
         return inf, []
 
-    # ไล่ย้อนจากปลายทาง แล้วกลับลำดับให้เริ่มจากต้นทาง
     path = []
     u = end
     while u != -1:
-        path.append(p[u])
+        path.append(u)
         u = prev[u]
     path.reverse()
     return dist[end], path
@@ -226,17 +229,21 @@ while choice != 6:
             print("BFS:", " -> ".join(map(str, order)))
 
     elif choice == 3:
-        #           A   B   C   D
-        p   =     ['A', 'B', 'C', 'D']
-        l   =     [ 1,   3,   3,  -1]  # index ลูกซ้าย (-1 คือไม่มีลูก)
-        r   =     [ 2,  -1,  -1,  -1]  # index ลูกขวา
-        l_w =     [ 2,   2,   5,   0]  # น้ำหนักเส้นไปลูกซ้าย
-        r_w =     [ 1,   0,   0,   0]  # น้ำหนักเส้นไปลูกขวา
+        n, edges = read_graph("graph.txt")
+        start = int(input("Enter start vertex: "))
+        end = int(input("Enter end vertex: "))
 
-        if __name__ == '__main__':
-            distance, path = dijkstra(p, l, r, l_w, r_w, start=0, end=3)
-            print('ระยะทาง:', distance)
-            print('เส้นทาง:', ' -> '.join(path))
+        if start not in range(n) or end not in range(n):
+            print("Invalid start or end vertex")
+        elif any(w < 0 for u, v, w in edges):
+            print("Dijkstra requires non-negative weights")
+        else:
+            distance, path = dijkstra(n, edges, start, end)
+            if not path:
+                print('ไม่พบเส้นทาง')
+            else:
+                print('ระยะทาง:', distance)
+                print('เส้นทาง:', ' -> '.join(map(str, path)))
 
     elif choice == 4:
         # ส่วนที่ 3 รับข้อมูลและแสดงผล
